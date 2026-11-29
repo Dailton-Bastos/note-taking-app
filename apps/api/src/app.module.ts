@@ -52,6 +52,7 @@ import { AuthModule } from './auth/auth.module.js';
           cookieName: '__Host-sid',
         },
         emailVerification: { url: `${envService.get('APP_URL')}/verify-email` },
+        passwordReset: { url: `${envService.get('APP_URL')}/reset-password` },
       }),
       inject: [EnvService],
     }),
