@@ -13,3 +13,7 @@ export const signInSchema = z.object({
 export const emailVerificationSchema = z.object({
   token: z.string().min(1, 'Please provide a verification token'),
 });
+
+export const emailSchema = z.object({
+  email: z.email(),
+});

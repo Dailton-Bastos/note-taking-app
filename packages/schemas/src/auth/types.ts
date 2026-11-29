@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { signUpSchema, signInSchema } from './index.js';
+import { signUpSchema, signInSchema, emailSchema } from './index.js';
 
 export type SignUpDto = z.infer<typeof signUpSchema>;
 export type SignInDto = z.infer<typeof signInSchema>;
+export type EmailDto = z.infer<typeof emailSchema>;
