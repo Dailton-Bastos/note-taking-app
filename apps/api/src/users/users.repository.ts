@@ -87,4 +87,18 @@ export class UsersRepository {
 
     return result.length > 0;
   }
+
+  async updatePasswordHash({
+    id,
+    passwordHash,
+  }: {
+    id: number;
+    passwordHash: string;
+  }): Promise<void> {
+    const existingUser = await this.findById({ id });
+
+    if (existingUser) {
+      await this.db.update(users).set({ password: passwordHash }).where(eq(users.id, id));
+    }
+  }
 }

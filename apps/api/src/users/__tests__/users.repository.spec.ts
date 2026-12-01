@@ -225,4 +225,42 @@ describe('UsersRepository', () => {
       expect(updateSpy).toHaveBeenCalled();
     });
   });
+
+  describe('updatePasswordHash', () => {
+    it('should update the password hash if the user exists', async () => {
+      vi.spyOn(repository, 'findById').mockResolvedValueOnce({ id: 1 } as User);
+
+      const updateSpy = vi.spyOn(mockDb, 'update');
+
+      updateSpy.mockReturnValueOnce({
+        set: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+      });
+
+      const id = 1;
+      const passwordHash = 'newHashedPassword';
+
+      await repository.updatePasswordHash({ id, passwordHash });
+
+      expect(updateSpy).toHaveBeenCalled();
+    });
+
+    it('should not update the password hash if the user does not exist', async () => {
+      vi.spyOn(repository, 'findById').mockResolvedValueOnce(null);
+
+      const updateSpy = vi.spyOn(mockDb, 'update');
+
+      updateSpy.mockReturnValueOnce({
+        set: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+      });
+
+      const id = 999;
+      const passwordHash = 'newHashedPassword';
+
+      await repository.updatePasswordHash({ id, passwordHash });
+
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+  });
 });
