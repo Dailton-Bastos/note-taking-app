@@ -78,6 +78,60 @@ describe('PasswordResetController (e2e)', () => {
     });
   });
 
+  describe('/api/auth/password/reset (POST)', () => {
+    it('should reset the password and invalidate the reset token', async () => {
+      const email = 'password-reset-flow@example.com';
+      const originalPassword = 'original-password';
+      const newPassword = 'new-password';
+      const signUpDto: SignUpDto = { email, password: originalPassword };
+
+      await db.delete(users).where(eq(users.email, email));
+      await request(app.getHttpServer()).post('/api/auth/sign-up').send(signUpDto);
+
+      const forgotResponse = await request(app.getHttpServer())
+        .post('/api/auth/password/forgot')
+        .send({ email });
+      expect(forgotResponse.status).toBe(202);
+
+      const mail = await vi.waitFor(() =>
+        mailbox.assertSent({ to: email, mail: PasswordResetMail }),
+      );
+      const token = mail.link('/reset-password').searchParams.get('token');
+      expect(token).toBeTruthy();
+
+      const resetResponse = await request(app.getHttpServer())
+        .post('/api/auth/password/reset')
+        .send({ token, password: newPassword });
+
+      expect(resetResponse.status).toBe(200);
+
+      const oldPasswordResponse = await request(app.getHttpServer())
+        .post('/api/auth/sign-in')
+        .send({ email, password: originalPassword });
+      expect(oldPasswordResponse.status).toBe(401);
+
+      const newPasswordResponse = await request(app.getHttpServer())
+        .post('/api/auth/sign-in')
+        .send({ email, password: newPassword });
+      expect(newPasswordResponse.status).toBe(200);
+
+      const reusedTokenResponse = await request(app.getHttpServer())
+        .post('/api/auth/password/reset')
+        .send({ token, password: 'another-password' });
+      expect(reusedTokenResponse.status).toBe(400);
+      expect(reusedTokenResponse.body).toHaveProperty('message', 'Invalid or expired link');
+    });
+
+    it('should return 400 for an invalid reset token', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/auth/password/reset')
+        .send({ token: 'invalid-token', password: 'new-password' });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toHaveProperty('message', 'Invalid or expired link');
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });
