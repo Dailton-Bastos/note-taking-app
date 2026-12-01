@@ -20,6 +20,7 @@ describe('CredentialsService', () => {
             findByEmail: vi.fn(),
             findCredentials: vi.fn(),
             create: vi.fn(),
+            updatePasswordHash: vi.fn(),
           },
         },
         {
@@ -27,6 +28,7 @@ describe('CredentialsService', () => {
           useValue: {
             hash: vi.fn(),
             verify: vi.fn(),
+            needsRehash: vi.fn(),
           },
         },
       ],
@@ -131,6 +133,27 @@ describe('CredentialsService', () => {
       expect(result).toBeNull();
       expect(usersRepository.findCredentials).toHaveBeenCalledWith({ email: verifyUserDto.email });
       expect(passwordHasher.verify).not.toHaveBeenCalled();
+    });
+
+    it('should rehash the password if needed', async () => {
+      const verifyUserDto: SignInDto = { email: 'test@example.com', password: 'password' };
+      const credentials = { id: 1, password: 'hashedPassword' };
+
+      vi.spyOn(usersRepository, 'findCredentials').mockResolvedValue(credentials);
+      vi.spyOn(passwordHasher, 'verify').mockResolvedValue(true);
+      vi.spyOn(passwordHasher, 'needsRehash').mockReturnValue(true);
+      vi.spyOn(passwordHasher, 'hash').mockResolvedValue('rehashedPassword');
+      vi.spyOn(usersRepository, 'updatePasswordHash').mockResolvedValue(undefined);
+
+      const result = await service.verify(verifyUserDto);
+
+      expect(result).toEqual(credentials);
+      expect(passwordHasher.needsRehash).toHaveBeenCalledWith(credentials.password);
+      expect(passwordHasher.hash).toHaveBeenCalledWith(verifyUserDto.password);
+      expect(usersRepository.updatePasswordHash).toHaveBeenCalledWith({
+        id: credentials.id,
+        passwordHash: 'rehashedPassword',
+      });
     });
   });
 });
