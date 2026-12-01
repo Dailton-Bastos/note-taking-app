@@ -41,7 +41,7 @@ export class PasswordResetMailer extends PasswordResetHandler {
     await this.mailer.send(PasswordResetMail, { to: link.email, data: link });
   }
 
-  async updatePassword() {
-    // TODO: Implement updating the user's password using this.usersRepository
+  async updatePassword(userId: string, passwordHash: string) {
+    await this.usersRepository.updatePasswordHash({ id: Number(userId), passwordHash });
   }
 }
