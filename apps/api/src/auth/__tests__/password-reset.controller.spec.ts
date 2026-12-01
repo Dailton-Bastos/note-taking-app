@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordResetService } from '@nestjs/authentication';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -15,6 +16,7 @@ describe('PasswordResetController', () => {
           provide: PasswordResetService,
           useValue: {
             request: vi.fn(),
+            reset: vi.fn(),
           },
         },
       ],
@@ -46,6 +48,29 @@ describe('PasswordResetController', () => {
       });
 
       expect(() => controller.forgot({ email: 'test@example.com' })).toThrow(error);
+    });
+  });
+
+  describe('reset', () => {
+    it('should call passwordResetService.reset with the token and new password', async () => {
+      const token = 'resetToken';
+      const password = 'password';
+      vi.spyOn(passwordResetService, 'reset').mockResolvedValue({ userId: 'test-user-id' });
+
+      await controller.reset({ token, password });
+
+      expect(passwordResetService.reset).toHaveBeenCalledTimes(1);
+      expect(passwordResetService.reset).toHaveBeenCalledWith(token, password, {
+        signIn: expect.any(Boolean),
+      });
+    });
+
+    it('should propagate errors from passwordResetService.reset', async () => {
+      vi.spyOn(passwordResetService, 'reset').mockResolvedValue(null);
+
+      await expect(
+        controller.reset({ token: 'resetToken', password: 'newPassword' }),
+      ).rejects.toThrow(new BadRequestException('Invalid or expired link'));
     });
   });
 });
