@@ -41,6 +41,10 @@ export class SessionsRepository {
     return result.length > 0;
   }
 
+  async deleteUserSessions(userId: string): Promise<void> {
+    await this.db.delete(sessions).where(eq(sessions.userId, Number(userId)));
+  }
+
   async touch(id: string, lastActiveAt: Date): Promise<void> {
     await this.db
       .update(sessions)
