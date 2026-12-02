@@ -127,6 +127,15 @@ describe('SessionsRepository', () => {
     });
   });
 
+  describe('deleteUserSessions', () => {
+    it('should delete all sessions belonging to the user', async () => {
+      await repository.deleteUserSessions('42');
+
+      expect(mockDb.delete).toHaveBeenCalledWith(sessions);
+      expect(mockDb.where).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('touch', () => {
     it('should update the lastActiveAt of a session', async () => {
       const sessionId = 'ZM3uKwwpsbR00Tov5hGaLnvrgnqsJtzapb8jrjY-m08';

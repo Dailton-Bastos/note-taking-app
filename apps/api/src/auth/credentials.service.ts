@@ -31,7 +31,15 @@ export class CredentialsService {
 
     if (!isPasswordValid) return null;
 
-    // TODO: Rehash the password and update the user record
+    if (this.passwordHasher.needsRehash(credentials.password)) {
+      const rehashedPassword = await this.passwordHasher.hash(password);
+
+      await this.usersRepository.updatePasswordHashIfCurrent({
+        id: credentials.id,
+        currentPasswordHash: credentials.password,
+        passwordHash: rehashedPassword,
+      });
+    }
 
     return credentials;
   }
