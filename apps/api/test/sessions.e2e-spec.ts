@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getDrizzleToken } from '@nestjs/drizzle';
+import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import request from 'supertest';
@@ -15,13 +16,18 @@ import 'dotenv/config';
 describe('SessionsController (e2e)', () => {
   let app: INestApplication<App>;
   let db: Database;
+  const mailbox = new InMemoryMailTransport();
 
   beforeEach(async () => {
+    mailbox.clear();
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(getDrizzleToken())
       .useValue(drizzle({ connection: process.env.POSTGRES_URL_TEST as string }))
+      .overrideProvider(MailTransport)
+      .useValue(mailbox)
       .compile();
 
     app = moduleFixture.createNestApplication();
