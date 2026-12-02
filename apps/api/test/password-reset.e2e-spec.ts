@@ -88,6 +88,12 @@ describe('PasswordResetController (e2e)', () => {
       await db.delete(users).where(eq(users.email, email));
       await request(app.getHttpServer()).post('/api/auth/sign-up').send(signUpDto);
 
+      const signInBeforeReset = await request(app.getHttpServer())
+        .post('/api/auth/sign-in')
+        .send(signUpDto);
+      expect(signInBeforeReset.status).toBe(200);
+      const oldCookie = signInBeforeReset.headers['set-cookie'][0].split(';')[0];
+
       const forgotResponse = await request(app.getHttpServer())
         .post('/api/auth/password/forgot')
         .send({ email });
@@ -114,6 +120,11 @@ describe('PasswordResetController (e2e)', () => {
         .post('/api/auth/sign-in')
         .send({ email, password: newPassword });
       expect(newPasswordResponse.status).toBe(200);
+
+      const oldSessionResponse = await request(app.getHttpServer())
+        .get('/api/me')
+        .set('Cookie', oldCookie);
+      expect(oldSessionResponse.status).toBe(401);
 
       const reusedTokenResponse = await request(app.getHttpServer())
         .post('/api/auth/password/reset')
