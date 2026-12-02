@@ -32,22 +32,22 @@ describe('PasswordResetController', () => {
   });
 
   describe('forgot', () => {
-    it('should call passwordResetService.request with the email', () => {
+    it('should call passwordResetService.request with the email', async () => {
       const email = 'test@example.com';
 
-      controller.forgot({ email });
+      await controller.forgot({ email });
 
       expect(passwordResetService.request).toHaveBeenCalledTimes(1);
       expect(passwordResetService.request).toHaveBeenCalledWith(email);
     });
 
-    it('should propagate errors from passwordResetService.request', () => {
+    it('should propagate errors from passwordResetService.request', async () => {
       const error = new Error('Failed to request password reset');
       vi.spyOn(passwordResetService, 'request').mockImplementation(() => {
         throw error;
       });
 
-      expect(() => controller.forgot({ email: 'test@example.com' })).toThrow(error);
+      await expect(controller.forgot({ email: 'test@example.com' })).rejects.toThrow(error);
     });
   });
 

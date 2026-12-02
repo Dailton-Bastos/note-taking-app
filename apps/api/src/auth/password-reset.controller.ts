@@ -25,8 +25,8 @@ export class PasswordResetController {
   @ApiAcceptedResponse({ description: 'Password reset link sent successfully' })
   @Post('forgot')
   @HttpCode(HttpStatus.ACCEPTED)
-  forgot(@Body({ schema: emailSchema }) { email }: EmailDto) {
-    this.passwordResetService.request(email);
+  async forgot(@Body({ schema: emailSchema }) { email }: EmailDto) {
+    await this.passwordResetService.request(email);
   }
 
   @ApiOperation({ summary: 'Reset password' })
