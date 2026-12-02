@@ -32,7 +32,7 @@ export class SessionAuthStore implements SessionStore {
     return this.sessionsRepository.delete(id);
   }
 
-  async deleteUserSessions() {
-    // TODO: Implement deleting all sessions for the current authenticated user.
+  async deleteUserSessions(userId: string): Promise<void> {
+    await this.sessionsRepository.deleteUserSessions(userId);
   }
 }
