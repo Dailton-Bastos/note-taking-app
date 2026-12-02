@@ -34,8 +34,9 @@ export class CredentialsService {
     if (this.passwordHasher.needsRehash(credentials.password)) {
       const rehashedPassword = await this.passwordHasher.hash(password);
 
-      await this.usersRepository.updatePasswordHash({
+      await this.usersRepository.updatePasswordHashIfCurrent({
         id: credentials.id,
+        currentPasswordHash: credentials.password,
         passwordHash: rehashedPassword,
       });
     }

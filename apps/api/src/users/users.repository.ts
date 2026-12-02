@@ -101,4 +101,19 @@ export class UsersRepository {
       await this.db.update(users).set({ password: passwordHash }).where(eq(users.id, id));
     }
   }
+
+  async updatePasswordHashIfCurrent({
+    id,
+    currentPasswordHash,
+    passwordHash,
+  }: {
+    id: number;
+    currentPasswordHash: string;
+    passwordHash: string;
+  }): Promise<void> {
+    await this.db
+      .update(users)
+      .set({ password: passwordHash })
+      .where(and(eq(users.id, id), eq(users.password, currentPasswordHash)));
+  }
 }

@@ -21,6 +21,7 @@ describe('CredentialsService', () => {
             findCredentials: vi.fn(),
             create: vi.fn(),
             updatePasswordHash: vi.fn(),
+            updatePasswordHashIfCurrent: vi.fn(),
           },
         },
         {
@@ -150,8 +151,9 @@ describe('CredentialsService', () => {
       expect(result).toEqual(credentials);
       expect(passwordHasher.needsRehash).toHaveBeenCalledWith(credentials.password);
       expect(passwordHasher.hash).toHaveBeenCalledWith(verifyUserDto.password);
-      expect(usersRepository.updatePasswordHash).toHaveBeenCalledWith({
+      expect(usersRepository.updatePasswordHashIfCurrent).toHaveBeenCalledWith({
         id: credentials.id,
+        currentPasswordHash: credentials.password,
         passwordHash: 'rehashedPassword',
       });
     });

@@ -263,4 +263,24 @@ describe('UsersRepository', () => {
       expect(updateSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('updatePasswordHashIfCurrent', () => {
+    it('should update the password hash only when the current hash matches', async () => {
+      const updateSpy = vi.spyOn(mockDb, 'update');
+      const where = vi.fn().mockResolvedValue([]);
+      const set = vi.fn().mockReturnValue({ where });
+
+      updateSpy.mockReturnValueOnce({ set });
+
+      await repository.updatePasswordHashIfCurrent({
+        id: 1,
+        currentPasswordHash: 'verifiedPasswordHash',
+        passwordHash: 'rehash',
+      });
+
+      expect(updateSpy).toHaveBeenCalled();
+      expect(set).toHaveBeenCalledWith({ password: 'rehash' });
+      expect(where).toHaveBeenCalledOnce();
+    });
+  });
 });
