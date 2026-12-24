@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { FileTemplateEngine, MailModule, SmtpTransport } from '@nestjs/mail';
+import { BullModule } from '@nestjs/bullmq';
 import { Environment } from '@repo/schemas';
 import { join } from 'node:path';
 import { validate } from './env/env.validation.js';
@@ -23,6 +24,13 @@ import { AuthModule } from './auth/auth.module.js';
     DrizzleModule.forRootAsync({
       imports: [DatabaseConfigModule],
       useExisting: DrizzleConfigService,
+    }),
+    BullModule.forRootAsync({
+      imports: [EnvModule],
+      useFactory: (envService: EnvService) => ({
+        connection: { url: envService.get('REDIS_URL') },
+      }),
+      inject: [EnvService],
     }),
     MailModule.forRootAsync({
       imports: [EnvModule],

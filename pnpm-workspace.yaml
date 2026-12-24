@@ -5,6 +5,7 @@ allowBuilds:
   '@parcel/watcher': false
   '@scarf/scarf': false
   esbuild: true
+  msgpackr-extract: true
 catalog:
   '@types/react': ^19.3.0
   '@vitest/coverage-istanbul': 5.0.3
