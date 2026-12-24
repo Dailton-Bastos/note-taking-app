@@ -8,6 +8,7 @@ describe('validationApiSchema', () => {
       APP_URL: 'http://localhost:5173',
       MAIL_FROM: 'no-reply@example.com',
       SMTP_URL: 'smtp://user:password@smtp.example.com:587',
+      REDIS_URL: 'redis://localhost:6379',
     });
     expect(parsed.NODE_ENV).toBe('development');
     expect(parsed.PORT).toBe(3000);
@@ -21,6 +22,7 @@ describe('validationApiSchema', () => {
       APP_URL: 'http://localhost:5173',
       MAIL_FROM: 'no-reply@example.com',
       SMTP_URL: 'smtp://user:password@smtp.example.com:587',
+      REDIS_URL: 'redis://localhost:6379',
     });
     expect(parsed.NODE_ENV).toBe('production');
     expect(parsed.PORT).toBe(4000);
@@ -33,7 +35,10 @@ describe('validationApiSchema', () => {
         NODE_ENV: 'invalid',
         PORT: 'not-a-number',
         POSTGRES_URL: 'invalid-url',
+        APP_URL: 'invalid-url',
+        MAIL_FROM: 'invalid-email',
         SMTP_URL: 'invalid-smtp-url',
+        REDIS_URL: 'invalid-redis-url',
       }),
     ).toThrow();
   });

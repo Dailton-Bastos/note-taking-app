@@ -10,6 +10,7 @@ describe('validate', () => {
       APP_URL: 'http://localhost:5173',
       MAIL_FROM: 'no-reply@example.com',
       SMTP_URL: 'smtp://user:password@smtp.example.com:587',
+      REDIS_URL: 'redis://localhost:6379',
     };
     const result = validate(env);
     expect(result.NODE_ENV).toBe('development');
@@ -22,7 +23,10 @@ describe('validate', () => {
       NODE_ENV: 'invalid',
       PORT: 'not-a-number',
       POSTGRES_URL: 'invalid-url',
+      APP_URL: 'invalid-url',
+      MAIL_FROM: 'invalid-email',
       SMTP_URL: 'invalid-smtp-url',
+      REDIS_URL: 'invalid-redis-url',
     };
     expect(() => validate(env)).toThrow();
   });

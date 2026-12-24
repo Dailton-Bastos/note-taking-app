@@ -26,4 +26,5 @@ export const validationApiSchema = z.object({
   APP_URL: z.url({ message: 'Please provide a valid website address.' }),
   MAIL_FROM: z.email({ message: 'Please provide a valid email address.' }),
   SMTP_URL: z.string().regex(/^smtp:\/\/.+$/, 'Invalid SMTP connection string'),
+  REDIS_URL: z.string().regex(/^redis:\/\/.+$/, 'Invalid Redis connection string'),
 });
