@@ -158,6 +158,21 @@ services:
       retries: 3
       start_period: 30s
 
+  redis:
+    image: redis:8.6.10-alpine
+    container_name: redis
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: always
+
   pgadmin:
     image: dpage/pgadmin4:9.18.0
     container_name: pgadmin
@@ -198,6 +213,18 @@ services:
       - MP_SMTP_AUTH_ACCEPT_ANY=1
       - MP_SMTP_AUTH_ALLOW_INSECURE=1
 
+  redisinsight:
+    image: redis/redisinsight:3.12
+    container_name: redisinsight
+    restart: always
+    ports:
+      - '127.0.0.1:5540:5540'
+    volumes:
+      - redisinsight_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
 configs:
   pgadmin-servers:
     content: |
@@ -236,3 +263,5 @@ volumes:
   postgres_data:
   pgadmin_data:
   mailpit_data:
+  redis_data:
+  redisinsight_data:
