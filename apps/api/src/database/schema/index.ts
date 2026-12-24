@@ -49,3 +49,20 @@ export const emailTokens = table(
     index('email_tokens_expires_at_idx').on(t.expiresAt),
   ],
 );
+
+export const sentEmails = table(
+  'sent_emails',
+  {
+    id: t.text('id').primaryKey(),
+    userId: t
+      .integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    claimedAt: timestamp('claimed_at').notNull().defaultNow(),
+    sentAt: timestamp('sent_at'),
+  },
+  (t) => [
+    index('sent_emails_user_id_idx').on(t.userId),
+    index('sent_emails_claimed_at_idx').on(t.claimedAt),
+  ],
+);
