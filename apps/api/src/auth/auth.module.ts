@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
+import { EMAILS_QUEUE } from '../constants/emails.js';
+import { EmailVerificationJob } from '../jobs/email-verification.job.js';
 import { CredentialsService } from './credentials.service.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
@@ -10,8 +13,19 @@ import { EmailTokensModule } from '../email-tokens/email-tokens.module.js';
 import { PasswordResetController } from './password-reset.controller.js';
 
 @Module({
-  imports: [UsersModule, SessionsModule, EmailTokensModule],
-  providers: [CredentialsService, EmailVerificationMailer, PasswordResetMailer],
+  imports: [
+    BullModule.registerQueue({ name: EMAILS_QUEUE }),
+    UsersModule,
+    SessionsModule,
+    EmailTokensModule,
+  ],
+  providers: [
+    CredentialsService,
+    EmailVerificationMailer,
+    PasswordResetMailer,
+    EmailVerificationJob,
+  ],
   controllers: [AuthController, EmailVerificationController, PasswordResetController],
+  exports: [EmailVerificationJob],
 })
 export class AuthModule {}
