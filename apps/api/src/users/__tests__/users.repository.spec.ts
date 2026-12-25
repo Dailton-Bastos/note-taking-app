@@ -101,7 +101,7 @@ describe('UsersRepository', () => {
       expect(insertSpy).toHaveBeenCalled();
     });
 
-    it('should throw an error if the user could not be created', async () => {
+    it('should return null if the user could not be created', async () => {
       const insertSpy = vi.spyOn(mockDb, 'insert');
 
       insertSpy.mockReturnValueOnce({
@@ -112,7 +112,8 @@ describe('UsersRepository', () => {
 
       const newUser = { email: 'test@example.com', password: 'password123' } as SignUpDto;
 
-      await expect(repository.create(newUser)).rejects.toThrow();
+      const result = await repository.create(newUser);
+      expect(result).toBeNull();
       expect(insertSpy).toHaveBeenCalled();
     });
   });

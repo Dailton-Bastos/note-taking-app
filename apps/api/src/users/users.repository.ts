@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, and } from 'drizzle-orm';
 import type { User, SignUpDto } from '@repo/schemas';
@@ -64,16 +64,21 @@ export class UsersRepository {
     return credentials;
   }
 
-  async create({ email, password }: SignUpDto): Promise<User> {
-    const [user] = await this.db.insert(users).values({ email, password }).returning({
-      id: users.id,
-      email: users.email,
-      emailVerified: users.emailVerified,
-      createdAt: users.createdAt,
-      updatedAt: users.updatedAt,
-    });
-
-    if (!user) throw new ConflictException('Email already exists');
+  async create(
+    { email, password }: SignUpDto,
+    db: Pick<Database, 'insert'> = this.db,
+  ): Promise<User | null> {
+    const [user = null] = await db
+      .insert(users)
+      .values({ email, password })
+      .onConflictDoNothing({ target: users.email })
+      .returning({
+        id: users.id,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      });
 
     return user;
   }
