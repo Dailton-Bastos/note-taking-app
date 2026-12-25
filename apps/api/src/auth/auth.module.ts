@@ -9,6 +9,7 @@ import { SessionsModule } from '../sessions/sessions.module.js';
 import { PasswordResetMailer } from './password-reset.mailer.js';
 import { EmailVerificationMailer } from './email-verification.mailer.js';
 import { EmailVerificationController } from './email-verification.controller.js';
+import { EmailVerificationHandler } from './email-verification.handler.js';
 import { EmailTokensModule } from '../email-tokens/email-tokens.module.js';
 import { PasswordResetController } from './password-reset.controller.js';
 
@@ -24,6 +25,7 @@ import { PasswordResetController } from './password-reset.controller.js';
     EmailVerificationMailer,
     PasswordResetMailer,
     EmailVerificationJob,
+    EmailVerificationHandler,
   ],
   controllers: [AuthController, EmailVerificationController, PasswordResetController],
   exports: [EmailVerificationJob],
