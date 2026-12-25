@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue, JobsOptions } from 'bullmq';
-import { EMAILS_QUEUE } from '../constants/emails.js';
+import { EMAIL_VERIFICATION_EMAIL, EMAILS_QUEUE } from '../constants/emails.js';
 import { EmailVerificationJobData } from '../interfaces/email-verification-job.interface.js';
 
 const jobOptions = {
@@ -15,12 +15,12 @@ const jobOptions = {
 export class EmailVerificationJob {
   constructor(@InjectQueue(EMAILS_QUEUE) private readonly emailQueue: Queue) {}
 
-  async addEmailVerificationQueue(userId: string): Promise<void> {
-    const data: EmailVerificationJobData = { userId: Number(userId) };
+  async addEmailVerificationQueue(userId: number): Promise<void> {
+    const data: EmailVerificationJobData = { userId };
 
-    await this.emailQueue.add('email-verification', data, {
+    await this.emailQueue.add(EMAIL_VERIFICATION_EMAIL, data, {
       ...jobOptions,
-      jobId: `email-verification-${userId}`,
+      jobId: `${EMAIL_VERIFICATION_EMAIL}-${userId}`,
     });
   }
 }
