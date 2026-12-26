@@ -17,6 +17,7 @@ import type { Database } from './database/database.js';
 import { HealthModule } from './health/health.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { SentEmailsModule } from './sent-emails/sent-emails.module.js';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { AuthModule } from './auth/auth.module.js';
     HealthModule,
     UsersModule,
     AuthModule,
+    SentEmailsModule,
   ],
   controllers: [],
   providers: [
