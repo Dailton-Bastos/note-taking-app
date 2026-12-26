@@ -1,0 +1,1 @@
+ALTER TABLE "sent_emails" RENAME COLUMN "id" TO "key";

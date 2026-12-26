@@ -53,7 +53,7 @@ export const emailTokens = table(
 export const sentEmails = table(
   'sent_emails',
   {
-    id: t.text('id').primaryKey(),
+    key: t.text('key').primaryKey(),
     userId: t
       .integer('user_id')
       .notNull()
