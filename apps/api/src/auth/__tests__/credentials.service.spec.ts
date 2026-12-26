@@ -1,16 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PasswordHasher } from '@nestjs/authentication';
+import { getDrizzleToken } from '@nestjs/drizzle';
+import { Outbox } from '@nestjs/outbox';
+import type { NodePgTransaction } from 'drizzle-orm/node-postgres';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { SignUpDto, SignInDto, User } from '@repo/schemas';
 import { CredentialsService } from '../credentials.service.js';
 import { UsersRepository } from '../../users/users.repository.js';
+import type { Database } from '../../database/database.js';
+import { USER_SIGNED_UP_TOPIC } from '../../constants/outbox.js';
 
 describe('CredentialsService', () => {
   let service: CredentialsService;
   let usersRepository: UsersRepository;
   let passwordHasher: PasswordHasher;
+  let database: Database;
+  let outbox: Outbox<NodePgTransaction<{}>>;
+
+  let mockDb: {
+    transaction: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
+    mockDb = {
+      transaction: vi
+        .fn()
+        .mockImplementation(async (callback: (tx: typeof mockDb) => Promise<unknown>) => {
+          return callback(mockDb);
+        }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CredentialsService,
@@ -32,60 +51,79 @@ describe('CredentialsService', () => {
             needsRehash: vi.fn(),
           },
         },
+        {
+          provide: getDrizzleToken(),
+          useValue: mockDb,
+        },
+        {
+          provide: Outbox,
+          useValue: {
+            add: vi.fn(),
+            notify: vi.fn(),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<CredentialsService>(CredentialsService);
     usersRepository = module.get<UsersRepository>(UsersRepository);
     passwordHasher = module.get<PasswordHasher>(PasswordHasher);
+    database = module.get<Database>(getDrizzleToken());
+    outbox = module.get<Outbox<NodePgTransaction<{}>>>(Outbox);
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
     expect(usersRepository).toBeDefined();
     expect(passwordHasher).toBeDefined();
+    expect(database).toBeDefined();
+    expect(outbox).toBeDefined();
   });
 
   describe('register', () => {
     it('should register a new user correctly', async () => {
-      // Arrange
       const createUserDto: SignUpDto = { email: 'test@example.com', password: 'password' };
       const hashedPassword = 'hashedPassword';
-
-      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
-      vi.spyOn(passwordHasher, 'hash').mockResolvedValue(hashedPassword);
-      vi.spyOn(usersRepository, 'create').mockResolvedValue({
+      const createdUser = {
         id: 1,
-        ...createUserDto,
-      } as unknown as User);
+        email: createUserDto.email,
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as User;
 
-      // Act
+      vi.spyOn(passwordHasher, 'hash').mockResolvedValue(hashedPassword);
+      vi.spyOn(usersRepository, 'create').mockResolvedValue(createdUser);
+
       const result = await service.register(createUserDto);
 
-      // Assert
-      expect(result).toEqual({ id: 1, ...createUserDto });
+      expect(result).toEqual(createdUser);
       expect(passwordHasher.hash).toHaveBeenCalledWith(createUserDto.password);
-      expect(usersRepository.create).toHaveBeenCalledWith({
-        ...createUserDto,
-        password: hashedPassword,
+      expect(usersRepository.create).toHaveBeenCalledWith(
+        { email: createUserDto.email, password: hashedPassword },
+        mockDb,
+      );
+      expect(mockDb.transaction).toHaveBeenCalledOnce();
+      expect(outbox.add).toHaveBeenCalledWith(mockDb, {
+        topic: USER_SIGNED_UP_TOPIC,
+        payload: { userId: createdUser.id },
       });
-      expect(usersRepository.findByEmail).toHaveBeenCalledWith({ email: createUserDto.email });
+      expect(outbox.notify).toHaveBeenCalledOnce();
     });
 
-    it('should throw an error if the email is already in use', async () => {
-      // Arrange
+    it('should throw an error if the email is already registered', async () => {
       const createUserDto: SignUpDto = { email: 'test@example.com', password: 'password' };
+      vi.spyOn(passwordHasher, 'hash').mockResolvedValue('hashedPassword');
+      vi.spyOn(usersRepository, 'create').mockResolvedValue(null);
 
-      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue({
-        id: 1,
-        ...createUserDto,
-      } as unknown as User);
+      await expect(service.register(createUserDto)).rejects.toThrow('Email already registered');
 
-      // Act & Assert
-      await expect(service.register(createUserDto)).rejects.toThrow('Email is already in use');
-
-      expect(usersRepository.findByEmail).toHaveBeenCalledWith({ email: createUserDto.email });
-      expect(usersRepository.create).not.toHaveBeenCalled();
+      expect(usersRepository.create).toHaveBeenCalledWith(
+        { email: createUserDto.email, password: 'hashedPassword' },
+        mockDb,
+      );
+      expect(outbox.add).not.toHaveBeenCalled();
+      expect(outbox.notify).not.toHaveBeenCalled();
     });
   });
 

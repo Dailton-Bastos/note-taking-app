@@ -1,25 +1,42 @@
 import { Injectable, ConflictException } from '@nestjs/common';
+import { USER_SIGNED_UP_TOPIC } from '../constants/outbox.js';
 import { PasswordHasher } from '@nestjs/authentication';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { Outbox } from '@nestjs/outbox';
+import type { NodePgTransaction } from 'drizzle-orm/node-postgres';
 import type { User, SignUpDto, SignInDto } from '@repo/schemas';
+import type { Database } from '../database/database.js';
+import type { UserSignedUp } from '../interfaces/user-signed-up.interface.js';
 import { UsersRepository } from '../users/users.repository.js';
 
 @Injectable()
 export class CredentialsService {
   constructor(
+    @InjectDrizzle() private readonly db: Database,
     private readonly usersRepository: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
+    private readonly outbox: Outbox<NodePgTransaction<{}>>,
   ) {}
 
   async register({ email, password }: SignUpDto): Promise<User> {
-    const existingUser = await this.usersRepository.findByEmail({ email });
-
-    if (existingUser) {
-      throw new ConflictException('Email is already in use');
-    }
-
     const hashedPassword = await this.passwordHasher.hash(password);
 
-    return this.usersRepository.create({ email, password: hashedPassword });
+    const result = await this.db.transaction(async (tx) => {
+      const user = await this.usersRepository.create({ email, password: hashedPassword }, tx);
+
+      if (!user) throw new ConflictException('Email already registered');
+
+      await this.outbox.add<UserSignedUp>(tx, {
+        topic: USER_SIGNED_UP_TOPIC,
+        payload: { userId: user.id },
+      });
+
+      return user;
+    });
+
+    this.outbox.notify();
+
+    return result;
   }
 
   async verify({ email, password }: SignInDto): Promise<{ id: number; password: string } | null> {
